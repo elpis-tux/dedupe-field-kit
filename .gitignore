@@ -1,0 +1,6 @@
+# Scan outputs — never commit real scan data
+hashes.csv
+results.json
+scan.log
+deleted.log
+*.muse-github-snapshot-sync.json
