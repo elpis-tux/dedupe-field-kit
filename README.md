@@ -1,5 +1,7 @@
 # dedupe-field-kit
 
+English | [中文版](README.zh-CN.md)
+
 A field-tested duplicate-file cleanup kit for **very large, messy Windows
 folder trees** — the kind where a scan takes hours, the process gets killed
 twice, and deleting the wrong copy breaks an app.
