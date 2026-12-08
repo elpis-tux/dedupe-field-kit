@@ -21,7 +21,7 @@ real scans over **448,454 files / 653 GB** on a live machine:
 | Scan killed mid-run (session ends, reboot, crash) — hours of hashing lost | Every hash is appended to a **checkpoint CSV** the moment it's computed. Restart = resume. |
 | Hash collision paranoia before deleting personal files | A file is only deletable after a **byte-for-byte confirmation** against the keeper. Hash match alone is never enough. |
 | "Duplicates" inside Steam / app version folders | Results are **categorized**; protected app-internal paths are never deleted file-by-file. |
-| Delete first, regret later | Scan and delete are separate tools. Deletion needs a human to read the report, supports `-WhatIf`, skips groups whose keeper vanished, and writes a full **audit log**. |
+| Delete first, regret later | Scan and delete are separate tools. Deletion defaults to preview, compares live file contents again when applying, and records deletions in an **audit log**. |
 | Long scans must survive the user closing windows / logging off | Run it as a **SYSTEM scheduled task** — recipe in [docs/field-notes.md](docs/field-notes.md). |
 
 ## The method
@@ -47,11 +47,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Find-Duplicates.ps1 `
 # Results:  %TEMP%\dedupe-scan\results.json  (plus scan.log, hashes.csv)
 
 # 2. Dry-run the deletion and read it
-.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -WhatIf
+.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -Roots 'D:\Download','D:\Downloads'
 
-# 3. Delete for real (one keeper per group is always kept)
-.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json
+# 3. Delete for real (only if the preview looks right)
+.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -Roots 'D:\Download','D:\Downloads' -Apply
 ```
+
+Both commands take the same absolute local roots as the scan. Old reports still work. Without `-Apply`, nothing is deleted. With it, the script rechecks live bytes and skips changed, linked, out-of-scope, or protected entries. Do not apply while another program is modifying the folders.
 
 Re-scanning an overlapping tree? Seed the new scan with the old checkpoint
 so nothing is hashed twice:
@@ -82,8 +84,7 @@ CJK paths, why per-byte comparison loops are hopeless, and more.
 
 一套在真实大目录（44.8 万文件）上跑通的 Windows 重复文件清理作业包。
 方法：先按文件大小分组（大小唯一的不读内容）→ 对同大小文件各算一次
-SHA-256 并逐条落盘存档（进程被杀、重启都能断点续跑）→ 删除前逐字节
-复核。扫描与删除是两个独立脚本：删除需人工看报告确认，软件内部目录
+SHA-256 并逐条落盘存档（进程被杀、重启都能断点续跑）→ 逐字节复核后生成报告。扫描与删除是两个独立脚本：删除需人工看报告确认，软件内部目录
 （Steam、夸克、钉钉等）永不逐个删，每组保留一份并留完整删除清单。
 零依赖，只用 Windows 自带的 PowerShell 5.1。
 

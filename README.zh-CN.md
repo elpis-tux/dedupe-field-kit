@@ -20,7 +20,7 @@ dupeGuru 都做得很好，而且更快）。这套工具补的是它们没覆�
 | 扫描进程中途被杀（会话结束、重启、崩溃），几小时哈希白算 | 每个哈希算完**立刻追加写入断点 CSV**，重启 = 续跑 |
 | 删个人文件前对哈希碰撞不放心 | 文件只有在与保留份**逐字节比对**一致后才有资格被删；只有哈希相同永远不够 |
 | Steam / 软件版本文件夹里的「重复」 | 结果先**分类**；受保护的软件内部路径永不逐个删文件 |
-| 先删了再后悔 | 扫描与删除是两个独立工具。删除需人工看报告、支持 `-WhatIf` 试运行、保留份消失的组整组跳过、并写完整**删除审计清单** |
+| 先删了再后悔 | 扫描与删除是两个独立工具。默认只预览，正式删除前重新比对当前文件内容，并写**删除审计清单** |
 | 长扫描要熬过用户关窗口、注销 | 挂成 **SYSTEM 计划任务**在后台跑——配方见 [docs/field-notes.md](docs/field-notes.md) |
 
 ## 方法
@@ -44,11 +44,13 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Find-Duplicates.ps1 `
 # 结果：%TEMP%\dedupe-scan\results.json（另有 scan.log、hashes.csv）
 
 # 2. 先试运行删除，认真看一遍
-.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -WhatIf
+.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -Roots 'D:\Download','D:\Downloads'
 
-# 3. 正式删除（每组永远保留一份）
-.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json
+# 3. 正式删除（只在确认预览后运行）
+.\scripts\Remove-Duplicates.ps1 -ResultsFile $env:TEMP\dedupe-scan\results.json -Roots 'D:\Download','D:\Downloads' -Apply
 ```
+
+两个命令都要填扫描时使用的本地绝对路径。旧报告仍可用。不加 `-Apply` 不删除；正式运行时，内容已变、链接路径、超出扫描范围或受保护的文件会被跳过。请勿在其他程序正在修改文件夹时正式运行。
 
 重扫有重叠的目录树？把上次的断点文件喂给新扫描，一个文件都不重复哈希：
 

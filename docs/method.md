@@ -48,7 +48,10 @@ commas; parsers must split size/hash from the right.
 1. **Scan is read-only.** `Find-Duplicates.ps1` never modifies anything
    outside its own work directory.
 2. **Deletion is a separate decision.** `Remove-Duplicates.ps1` runs
-   only on a results file a human has reviewed, and supports `-WhatIf`.
+   in preview mode by default. To delete, pass `-Apply` after review.
+   Both paths must be inside explicitly supplied scan roots, avoid links,
+   and still match byte-for-byte. Do not apply while other programs are
+   modifying the folders: comparison and deletion are not an atomic operation.
 3. **One keeper per group, always.** The keeper is never in the deletion
    list; if the keeper has disappeared since the scan, the whole group
    is skipped.
@@ -57,7 +60,7 @@ commas; parsers must split size/hash from the right.
    same DLL in a dozen version folders) — are never deleted
    individually. The duplicates there are real but the fix is
    uninstalling old versions, not surgery inside the app folder.
-   Configure via `-ProtectedPattern`.
+   Add extra exclusions via `-ProtectedPattern`.
 5. **Audit log.** Every deleted path is recorded, so the operation can
    be reviewed afterwards.
 6. **Known exclusions.** Zero-byte files (nothing to reclaim) and live
